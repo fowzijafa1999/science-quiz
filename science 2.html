@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Science Day Quiz</title>
+<style>
+/* Fullscreen canvas */
+#bgCanvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+}
+
+/* Front page */
+.front-page {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 90%;
+    max-width: 700px;
+    padding: 40px;
+    border-radius: 15px;
+    text-align: center;
+    background: rgba(255,255,255,0.9);
+    color: #004d40;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+    z-index: 1;
+}
+
+/* Quiz container */
+.container, .score-page {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 90%;
+    max-width: 700px;
+    padding: 30px;
+    border-radius: 15px;
+    text-align: center;
+    background: rgba(255,255,255,0.95);
+    color: #004d40;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+    z-index: 1;
+}
+
+.optionBtn {
+    display: block;
+    width: 80%;
+    margin: 10px auto;
+    padding: 12px;
+    font-size: 18px;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+/* Next button */
+#nextBtn {
+    margin-top: 15px;
+    padding: 10px 25px;
+    font-size: 18px;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+/* Score circle */
+.score-circle {
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    border: 8px solid #004d40;
+    margin: 20px auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    font-weight: bold;
+}
+</style>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+
+<!-- Front Page -->
+<div class="front-page">
+    <h1>Welcome to Science Day Quiz!</h1>
+    <p>Test your knowledge of amazing inventions, molecules, and discoveries!</p>
+    <button id="startBtn">Start Quiz</button>
+</div>
+
+<!-- Quiz Container -->
+<div class="container" style="display:none;">
+    <div id="questionBox">
+        <h2 id="questionNumber">Question 1</h2>
+        <p id="questionText"></p>
+        <div id="options"></div>
+        <p id="hint" style="display:none;">💡 Hint: <span id="hintText"></span></p>
+        <button id="nextBtn" style="display:none;">Next</button>
+    </div>
+</div>
+
+<!-- Score Page -->
+<div class="score-page" style="display:none;">
+    <h1>Quiz Completed!</h1>
+    <div class="score-circle" id="scoreCircle">0%</div>
+    <p id="finalScore"></p>
+    <p>Thank you! Happy Science Day!</p>
+</div>
+
+<script>
+// ===== Background Animation =====
+const canvas = document.getElementById('bgCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+class Particle {
+    constructor(x,y,r,speedX,speedY,color){
+        this.x=x; this.y=y; this.r=r; this.speedX=speedX; this.speedY=speedY; this.color=color;
+    }
+    update(){
+        this.x += this.speedX;
+        this.y += this.speedY;
+        if(this.x<0||this.x>canvas.width) this.speedX*=-1;
+        if(this.y<0||this.y>canvas.height) this.speedY*=-1;
+        this.draw();
+    }
+    draw(){
+        ctx.beginPath();
+        ctx.arc(this.x,this.y,this.r,0,Math.PI*2);
+        ctx.fillStyle=this.color;
+        ctx.fill();
+    }
+}
+
+// DNA
+class DNA{
+    constructor(x, y, length, scale, speed){
+        this.x = x; this.y = y; this.length = length; this.scale = scale;
+        this.speed = speed; this.offset = 0;
+    }
+    draw(){
+        for(let i=0;i<this.length;i++){
+            let angle = (i/this.length)*Math.PI*4 + this.offset;
+            let x1 = this.x + Math.sin(angle)*this.scale*2;
+            let y1 = this.y + i*8*1.5;
+            let x2 = this.x + Math.cos(angle)*this.scale*2;
+
+            ctx.beginPath();
+            ctx.moveTo(x1,y1);
+            ctx.lineTo(x2,y1);
+            ctx.strokeStyle="#00ffff"; ctx.lineWidth=3;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(x1,y1,5,0,Math.PI*2); ctx.fillStyle="#00ffff"; ctx.fill();
+            ctx.beginPath();
+            ctx.arc(x2,y1,5,0,Math.PI*2); ctx.fillStyle="#00ffff"; ctx.fill();
+        }
+        this.offset += this.speed;
+    }
+}
+
+// Initialize particles
+let particles=[];
+for(let i=0;i<40;i++){
+    particles.push(new Particle(Math.random()*canvas.width, Math.random()*canvas.height, 3, (Math.random()-0.5)*0.5, (Math.random()-0.5)*0.5, "#ff9800"));
+}
+
+// Initialize DNA
+let dnas=[];
+for(let i=0;i<5;i++){
+    dnas.push(new DNA(canvas.width/6 + i*canvas.width/5, 50, 40, 20, 0.01 + i*0.003));
+}
+
+function animateBackground(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    particles.forEach(p=>p.update());
+    dnas.forEach(d=>d.draw());
+    requestAnimationFrame(animateBackground);
+}
+animateBackground();
+window.addEventListener('resize',()=>{canvas.width=window.innerWidth; canvas.height=window.innerHeight;});
+
+// ===== Quiz Logic =====
+const questions = [
+    {q:"What is the chemical formula of water?", options:["H2O","CO2","NaCl","O2"], answer:"H2O", hint:"It contains Hydrogen and Oxygen."},
+    {q:"Who invented the light bulb?", options:["Thomas Edison","Newton","Tesla","Galileo"], answer:"Thomas Edison", hint:"Famous for electric inventions."},
+    {q:"Which planet is known as the Red Planet?", options:["Mars","Venus","Jupiter","Saturn"], answer:"Mars", hint:"Fourth planet from Sun."},
+    {q:"What gas do plants absorb from the atmosphere?", options:["CO2","O2","N2","H2"], answer:"CO2", hint:"Essential for photosynthesis."},
+    {q:"Which element has the symbol 'Na'?", options:["Sodium","Nitrogen","Neon","Nickel"], answer:"Sodium", hint:"Common table salt contains it."},
+    {q:"Who is known as the father of modern physics?", options:["Einstein","Newton","Galileo","Tesla"], answer:"Einstein", hint:"E=mc² is his famous equation."},
+    {q:"What is HCl commonly known as?", options:["Hydrochloric acid","Sulfuric acid","Nitric acid","Acetic acid"], answer:"Hydrochloric acid", hint:"Strong acid in stomach."},
+    {q:"Which vitamin is produced when sunlight hits our skin?", options:["Vitamin D","Vitamin A","Vitamin B12","Vitamin C"], answer:"Vitamin D", hint:"Important for bones."},
+    {q:"Which organelle is known as the powerhouse of the cell?", options:["Mitochondria","Nucleus","Ribosome","Chloroplast"], answer:"Mitochondria", hint:"Produces energy."},
+    {q:"What is the chemical symbol for gold?", options:["Au","Ag","Gd","Go"], answer:"Au", hint:"Precious yellow metal."}
+];
+
+let currentQ = 0;
+let score = 0;
+
+const questionNumber = document.getElementById("questionNumber");
+const questionText = document.getElementById("questionText");
+const optionsDiv = document.getElementById("options");
+const nextBtn = document.getElementById("nextBtn");
+const hint = document.getElementById("hint");
+const hintText = document.getElementById("hintText");
+const scoreCircle = document.getElementById("scoreCircle");
+
+function showQuestion(index){
+    const q = questions[index];
+    questionNumber.innerText = `Question ${index+1}`;
+    questionText.innerText = q.q;
+    optionsDiv.innerHTML = "";
+    nextBtn.style.display = "none";
+    hint.style.display = "none";
+
+    q.options.forEach(opt => {
+        const btn = document.createElement("button");
+        btn.innerText = opt;
+        btn.classList.add("optionBtn");
+        btn.addEventListener("click", ()=>checkAnswer(btn,q.answer));
+        optionsDiv.appendChild(btn);
+    });
+}
+
+function checkAnswer(btn, correct){
+    if(btn.innerText === correct){
+        btn.style.background = "#4caf50"; btn.style.color="white";
+        score++;
+        // you can add confetti animation here
+    } else {
+        btn.style.background = "#f44336"; btn.style.color="white";
+        hint.style.display="block";
+        hintText.innerText = questions[currentQ].hint;
+    }
+    const allBtns = document.querySelectorAll(".optionBtn");
+    allBtns.forEach(b=>b.disabled=true);
+    nextBtn.style.display="inline-block";
+}
+
+nextBtn.addEventListener("click", ()=>{
+    currentQ++;
+    if(currentQ < questions.length){
+        showQuestion(currentQ);
+    } else {
+        showScorePage();
+    }
+});
+
+function startQuiz(){ showQuestion(currentQ); }
+
+function showScorePage(){
+    document.querySelector(".container").style.display="none";
+    const scorePage = document.querySelector(".score-page");
+    scorePage.style.display="block";
+
+    // Animate circular score
+    let percent = Math.round((score/questions.length)*100);
+    let current = 0;
+    let interval = setInterval(()=>{
+        if(current>=percent) clearInterval(interval);
+        scoreCircle.innerText = current + "%";
+        current++;
+    }, 20);
+
+    document.getElementById("finalScore").innerText = `You scored ${score} out of ${questions.length}!`;
+}
+
+// ===== Start Quiz Button =====
+document.getElementById("startBtn").addEventListener("click", ()=>{
+    document.querySelector(".front-page").style.display="none";
+    document.querySelector(".container").style.display="block";
+    startQuiz();
+});
+</script>
+</body>
+</html>
